@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import messagebox
 
+
 BG = "#073D31"
 CARD = "#FFFDF6"
 GREEN = "#27845D"
