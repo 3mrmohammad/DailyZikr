@@ -1,4 +1,3 @@
-
 import tkinter as tk
 from tkinter import messagebox
 
@@ -25,48 +24,104 @@ class LoginView(tk.Frame):
     def _build(self):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
-        card = tk.Frame(self, bg=CARD, highlightthickness=1,
-                        highlightbackground="#D8D1C1")
+        card = tk.Frame(
+            self,
+            bg=CARD,
+            highlightthickness=1,
+            highlightbackground="#D8D1C1",
+        )
         card.grid(row=0, column=0, padx=30, pady=30, ipadx=34, ipady=22)
 
-        tk.Label(card, text="☾", bg=CARD, fg=GREEN,
-                 font=(FONT, 34, "bold")).pack(pady=(12, 2))
-        tk.Label(card, text="Welcome Back", bg=CARD, fg=DARK,
-                 font=(FONT, 22, "bold")).pack()
-        tk.Label(card, text="Log in to continue your journey",
-                 bg=CARD, fg=MUTED, font=(FONT, 10)).pack(pady=(5, 20))
+        tk.Label(
+            card,
+            text="☾",
+            bg=CARD,
+            fg=GREEN,
+            font=(FONT, 34, "bold"),
+        ).pack(pady=(12, 2))
+        tk.Label(
+            card,
+            text="Welcome Back",
+            bg=CARD,
+            fg=DARK,
+            font=(FONT, 22, "bold"),
+        ).pack()
+        tk.Label(
+            card,
+            text="Log in to continue your journey",
+            bg=CARD,
+            fg=MUTED,
+            font=(FONT, 10),
+        ).pack(pady=(5, 20))
 
         self._field(card, "Email Address", self.email)
         self._field(card, "Password", self.password, show="•")
 
-        tk.Button(card, text="Log In", command=self._submit, bg=GREEN, fg="white",
-                  activebackground=GREEN, activeforeground="white", relief="flat",
-                  font=(FONT, 11, "bold"), padx=30, pady=11, cursor="hand2",
-                  bd=0).pack(fill="x", padx=28, pady=(18, 10))
-        tk.Button(card, text="Don't have an account?  Sign Up",
-                  command=lambda: self._go("register"), bg=CARD, fg=GREEN,
-                  relief="flat", font=(FONT, 10), cursor="hand2").pack(pady=(2, 12))
+        tk.Button(
+            card,
+            text="Log In",
+            command=self._submit,
+            bg=GREEN,
+            fg="white",
+            activebackground=GREEN,
+            activeforeground="white",
+            relief="flat",
+            font=(FONT, 11, "bold"),
+            padx=30,
+            pady=11,
+            cursor="hand2",
+            bd=0,
+        ).pack(fill="x", padx=28, pady=(18, 10))
+        tk.Button(
+            card,
+            text="Don't have an account?  Sign Up",
+            command=lambda: self._go("register"),
+            bg=CARD,
+            fg=GREEN,
+            relief="flat",
+            font=(FONT, 10),
+            cursor="hand2",
+        ).pack(pady=(2, 12))
 
     def _field(self, parent, label, variable, show=None):
-        tk.Label(parent, text=label, bg=CARD, fg=DARK,
-                 font=(FONT, 10, "bold")).pack(anchor="w", padx=28, pady=(8, 5))
-        tk.Entry(parent, textvariable=variable, show=show or "",
-                 justify="left", relief="flat", bg="#EDEBDD", fg=DARK,
-                 insertbackground=DARK, font=(FONT, 11), width=34,
-                 highlightthickness=1, highlightbackground="#DED8C8").pack(ipady=10, padx=28)
+        tk.Label(
+            parent,
+            text=label,
+            bg=CARD,
+            fg=DARK,
+            font=(FONT, 10, "bold"),
+        ).pack(anchor="w", padx=28, pady=(8, 5))
+        tk.Entry(
+            parent,
+            textvariable=variable,
+            show=show or "",
+            justify="left",
+            relief="flat",
+            bg="#EDEBDD",
+            fg=DARK,
+            insertbackground=DARK,
+            font=(FONT, 11),
+            width=34,
+            highlightthickness=1,
+            highlightbackground="#DED8C8",
+        ).pack(ipady=10, padx=28)
 
     def _submit(self):
         email = self.email.get().strip()
         password = self.password.get()
         if not email or not password:
-            messagebox.showwarning("Missing information",
-                                   "Please enter your email and password.")
+            messagebox.showwarning(
+                "Missing information",
+                "Please enter your email and password.",
+            )
             return
         if callable(self.on_login):
             self.on_login(email, password)
         else:
-            messagebox.showinfo("Ready to connect",
-                                "Login details are ready for the backend.")
+            messagebox.showinfo(
+                "Ready to connect",
+                "Login details are ready for the backend.",
+            )
 
     def _go(self, page):
         if callable(self.on_navigate):

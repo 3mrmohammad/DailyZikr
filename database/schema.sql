@@ -1,9 +1,9 @@
 -- 1. Users Table
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    username TEXT NOT NULL COLLATE NOCASE,
+    email TEXT NOT NULL COLLATE NOCASE UNIQUE,
     password_hash TEXT NOT NULL,
-         TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -108,3 +108,4 @@ ON points_transactions(user_id);
 
 CREATE INDEX IF NOT EXISTS idx_points_date
 ON points_transactions(created_at);
+
