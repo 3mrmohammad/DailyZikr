@@ -1,21 +1,44 @@
-from repositories.user_repository import UserRepository
+from utils.validators import is_valid_email, is_valid_password
 from utils.security import hash_password, verify_password
+from repositories import user_repository
 
 
-class AuthService:
-    def __init__(self, user_repository=None):
-        self.users = user_repository or UserRepository()
+def register(email, password):
+    email = (email or "").strip().lower()
+    password = password or ""
 
-    def register(self, name, email, password):
-        name, email = name.strip(), email.strip().lower()
-        if not name or not email or not password:
-            raise ValueError("Please complete all fields.")
-        if self.users.find_by_email(email):
-            raise ValueError("An account with this email already exists.")
-        return self.users.create(name, email, hash_password(password))
+    if not email or not password:
+        return {"success": False, "message": "البريد وكلمة المرور مطلوبين"}
 
-    def login(self, email, password):
-        user = self.users.find_by_email(email.strip().lower())
-        if not user or not verify_password(password, user["password_hash"]):
-            raise ValueError("Email or password is incorrect.")
-        return user
+    if not is_valid_email(email):
+        return {"success": False, "message": "صيغة البريد غير صحيحة"}
+
+    if not is_valid_password(password):
+        return {"success": False, "message": "كلمة المرور لازم تكون 6 حروف على الأقل"}
+
+    if user_repository.get_user_by_email(email) is not None:
+        return {"success": False, "message": "البريد ده مستخدم بالفعل"}
+
+    password_hash = hash_password(password)
+    user_id = user_repository.create_user(email, password_hash)
+
+    return {"success": True, "message": "تم إنشاء الحساب بنجاح", "user_id": user_id}
+
+
+def login(email, password):
+    email = (email or "").strip().lower()
+    password = password or ""
+
+    if not email or not password:
+        return {"success": False, "message": "البريد وكلمة المرور مطلوبين"}
+
+    user = user_repository.get_user_by_email(email)
+
+    if user is None or not verify_password(password, user["password_hash"]):
+        return {"success": False, "message": "البريد أو كلمة المرور غلط"}
+
+    return {
+        "success": True,
+        "message": "تم تسجيل الدخول",
+        "user": {"id": user["id"], "email": user["email"]}
+    }
