@@ -15,4 +15,7 @@ class UserRepository:
                 "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)",
                 (name, email, password_hash),
             )
-            return self.find_by_email(email)
+            return connection.execute(
+                "SELECT id, username, email, password_hash FROM users WHERE id = ?",
+                (cursor.lastrowid,),
+            ).fetchone()

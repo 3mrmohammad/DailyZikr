@@ -1,7 +1,10 @@
 import tkinter as tk
+import math
+from pathlib import Path
+from utils.arabic_text import display_arabic
 
 APP_NAME = "Awrad"
-APP_NAME_AR = "أوراد"
+APP_NAME_AR = "\u0623\u0648\u0631\u0627\u062f"
 
 BG = "#FFFFFF"
 SIDEBAR_BG = "#F4F7F2"
@@ -19,37 +22,8 @@ TEAL = "#0F766E"
 
 FONT = "Segoe UI"
 MONO = "Consolas"
-ARABIC = "Traditional Arabic"
+ARABIC = "Segoe UI"
 
-# ------------------------------------------------------------------
-# بيانات تجريبية (بعدين هتيجي من الداتابيز)
-# ------------------------------------------------------------------
-DEMO_DATA = {
-    "name": "Tariq Hassan",
-    "date_text": "Friday, 24 Jumada al-Thani",
-    "window_text": "Morning window is open",
-    "today_points": 240,
-    "total_points": 3450,
-    "streak": 55,
-    "week": ["done", "done", "empty", "done", "today", "empty", "empty"],
-    "morning_done": 12,
-    "morning_total": 18,
-    "morning_reward": 120,
-    "evening_done": 0,
-    "evening_total": 18,
-    "evening_reward": 120,
-    "tasbih_today": 240,
-    "standings": [
-        ("Yusuf Al-Mansoor", 4820),
-        ("Amina Siddiqui", 4190),
-        ("Tariq Hassan", 3450),
-    ],
-}
-
-
-# ==================================================================
-# Widgets صغيرة نعيد استخدامها
-# ==================================================================
 class Card(tk.Frame):
     """مربع أبيض بحدود خفيفة. كل الكروت بترث منه."""
 
@@ -108,9 +82,6 @@ class CircleButton(tk.Canvas):
         self.bind("<Button-1>", lambda e: command())
 
 
-# ==================================================================
-# الشريط الجانبي
-# ==================================================================
 class Sidebar(tk.Frame):
     PAGES = [
         ("home", "⌂", "Home"),
@@ -128,23 +99,24 @@ class Sidebar(tk.Frame):
         self._build()
 
     def _build(self):
-        # اللوجو
         logo = tk.Frame(self, bg=SIDEBAR_BG)
         logo.pack(fill="x", padx=18, pady=(22, 20))
-        box = tk.Label(logo, text="✦", bg=GREEN, fg="white", font=(FONT, 12), width=3, height=1)
+        logo_path = Path(__file__).resolve().parents[1] / "assets" / "icons" / "logo.png"
+        logo_image = tk.PhotoImage(file=str(logo_path))
+        scale = max(1, math.ceil(max(logo_image.width(), logo_image.height()) / 36))
+        self.logo_image = logo_image.subsample(scale, scale)
+        box = tk.Label(logo, image=self.logo_image, bg=SIDEBAR_BG, width=36, height=36)
         box.pack(side="left")
         names = tk.Frame(logo, bg=SIDEBAR_BG)
         names.pack(side="left", padx=8)
         tk.Label(names, text=APP_NAME, bg=SIDEBAR_BG, fg=DARK,
                  font=(FONT, 11, "bold")).pack(anchor="w")
-        tk.Label(names, text=APP_NAME_AR, bg=SIDEBAR_BG, fg=DARK,
+        tk.Label(names, text=display_arabic(APP_NAME_AR), bg=SIDEBAR_BG, fg=DARK,
                  font=(ARABIC, 11)).pack(anchor="e")
 
-        # أزرار التنقل
         for page, icon, label in self.PAGES:
             self._nav_button(page, icon, label)
 
-        # بوكس البروفايل تحت
         self._profile_box()
 
     def _nav_button(self, page, icon, label):
@@ -191,9 +163,6 @@ class Sidebar(tk.Frame):
             self.on_navigate(page)
 
 
-# ==================================================================
-# الكروت الرئيسية
-# ==================================================================
 class SessionCard(Card):
     """كارت جلسة أذكار الصباح (الكبير فوق)."""
 
@@ -202,7 +171,6 @@ class SessionCard(Card):
         done, total = data["morning_done"], data["morning_total"]
         left = total - done
 
-        # --- العنوان
         head = tk.Frame(self, bg=CARD)
         head.pack(fill="x", padx=24, pady=(20, 0))
         titles = tk.Frame(head, bg=CARD)
@@ -214,7 +182,6 @@ class SessionCard(Card):
         tk.Label(head, text="أَذْكَارُ الصَّبَاحِ", bg=CARD, fg=GREEN,
                  font=(ARABIC, 24)).pack(side="right")
 
-        # --- التقدم
         row = tk.Frame(self, bg=CARD)
         row.pack(fill="x", padx=24, pady=(16, 6))
         tk.Label(row, text="Session progress", bg=CARD, fg=DARK,
@@ -231,10 +198,8 @@ class SessionCard(Card):
             bg=CARD, fg=MUTED, font=(FONT, 9), wraplength=380, justify="left",
         ).pack(anchor="w", padx=24, pady=(10, 14))
 
-        # --- خط فاصل
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x", padx=24)
 
-        # --- الأسفل: المكافأة + الزرار
         foot = tk.Frame(self, bg=CARD)
         foot.pack(fill="x", padx=24, pady=14)
         tk.Label(foot, text=f"+{data['morning_reward']} pts reward", bg=CARD, fg=GOLD,
@@ -276,7 +241,6 @@ class EveningCard(Card):
         tk.Label(inner, text=f"{data['evening_done']} / {data['evening_total']}",
                  bg=CARD, fg=DARK, font=(MONO, 9, "bold")).pack(side="right", padx=8)
 
-        # خلي الكارت كله قابل للضغط
         if on_open:
             for w in (self, inner, *inner.winfo_children()):
                 w.bind("<Button-1>", lambda e: on_open())
@@ -358,13 +322,10 @@ class StandingsCard(Card):
         tk.Frame(self, bg=CARD, height=10).pack()
 
 
-# ==================================================================
-# الشاشة الرئيسية: بتجمع كل اللي فوق
-# ==================================================================
 class HomeView(tk.Frame):
     def __init__(self, master, data=None, on_navigate=None, **kwargs):
         super().__init__(master, bg=BG, **kwargs)
-        self.data = data or DEMO_DATA
+        self.data = data
         self.on_navigate = on_navigate
         self._build()
 
@@ -374,7 +335,6 @@ class HomeView(tk.Frame):
 
         Sidebar(self, self.data, active="home", on_navigate=self.on_navigate).grid(
             row=0, column=0, sticky="ns")
-        # خط فاصل رفيع بين السايدبار والمحتوى
         tk.Frame(self, bg=BORDER, width=1).grid(row=0, column=0, sticky="nse")
 
         content = tk.Frame(self, bg=BG)
@@ -384,13 +344,11 @@ class HomeView(tk.Frame):
 
         self._header(content).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 18))
 
-        # العمود الشمال
         left = tk.Frame(content, bg=BG)
         left.grid(row=1, column=0, sticky="new", padx=(0, 18))
         SessionCard(left, self.data, on_continue=lambda: self._go("adhkar")).pack(fill="x")
         EveningCard(left, self.data, on_open=lambda: self._go("adhkar")).pack(fill="x", pady=(18, 0))
 
-        # العمود اليمين
         right = tk.Frame(content, bg=BG)
         right.grid(row=1, column=1, sticky="new")
         StreakCard(right, self.data).pack(fill="x")
@@ -422,12 +380,9 @@ class HomeView(tk.Frame):
             self.on_navigate(page)
 
 
-# ------------------------------------------------------------------
-# تشغيل الملف لوحده للتجربة: py home_view.py
-# ------------------------------------------------------------------
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("DailyZikr")
+    root.title("Awrad | أوراد")
     root.geometry("990x790")
     HomeView(root, on_navigate=print).pack(fill="both", expand=True)
     root.mainloop()

@@ -17,12 +17,12 @@ class AuthController:
             messagebox.showerror("Login failed", str(error), parent=self.app)
             return
 
-        self.app.current_user = user
-        messagebox.showinfo("Welcome", "You are now logged in.", parent=self.app)
+        self.app.set_current_user(user)
+        self.app.show("home")
 
     def register(self, data):
         try:
-            self.auth_service.register(
+            user = self.auth_service.register(
                 name=data["name"],
                 email=data["email"],
                 password=data["password"],
@@ -31,9 +31,6 @@ class AuthController:
             messagebox.showerror("Registration failed", str(error), parent=self.app)
             return
 
-        messagebox.showinfo(
-            "Account created",
-            "Your account has been created. You can now log in.",
-            parent=self.app,
-        )
-        self.app.show("login")
+        self.app.set_current_user(user)
+        messagebox.showinfo("Account created", "Your account has been created.", parent=self.app)
+        self.app.show("home")

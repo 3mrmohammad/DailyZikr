@@ -7,9 +7,20 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO app_settings (setting_key, setting_value)
+VALUES ('session_reward_points', '120');
+
 -- 2. Azkar Table
 CREATE TABLE IF NOT EXISTS azkar (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    identifier TEXT NOT NULL DEFAULT '',
+    period TEXT NOT NULL DEFAULT 'morning',
+    title TEXT NOT NULL DEFAULT '',
     content TEXT NOT NULL,
     target_count INTEGER NOT NULL CHECK(target_count > 0),
     reward_points INTEGER NOT NULL DEFAULT 0
@@ -40,13 +51,14 @@ CREATE TABLE IF NOT EXISTS daily_azkar_progress (
 CREATE TABLE IF NOT EXISTS daily_sessions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
+    period TEXT NOT NULL DEFAULT 'morning' CHECK(period IN ('morning', 'evening')),
     activity_date TEXT NOT NULL,
     completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY(user_id) REFERENCES users(id)
         ON DELETE CASCADE,
 
-    UNIQUE(user_id, activity_date)
+    UNIQUE(user_id, activity_date, period)
 );
 
 -- 5. User Streaks
@@ -78,7 +90,9 @@ CREATE TABLE IF NOT EXISTS points_transactions (
 -- 7. Tasbeeh Types
 CREATE TABLE IF NOT EXISTS tasbeeh_types (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    identifier TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL,
+    content TEXT NOT NULL DEFAULT '',
     target_count INTEGER NOT NULL CHECK(target_count > 0),
     reward_points INTEGER NOT NULL DEFAULT 0
         CHECK(reward_points >= 0)
@@ -108,4 +122,10 @@ ON points_transactions(user_id);
 
 CREATE INDEX IF NOT EXISTS idx_points_date
 ON points_transactions(created_at);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_azkar_catalog
+ON azkar(identifier, period) WHERE identifier <> '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tasbeeh_identifier
+ON tasbeeh_types(identifier) WHERE identifier <> '';
 

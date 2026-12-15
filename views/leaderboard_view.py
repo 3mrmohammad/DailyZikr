@@ -1,44 +1,18 @@
 import os
 import sys
 
-# يخلّي الملفات اللي جنب بعض تشوف بعض سواء شغّلت الملف لوحده أو من main.py
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import tkinter as tk
 
-# بنعيد استخدام الألوان والكلاسات اللي عملناها في home_view.py
 from home_view import (
     BG, CARD, BORDER, GREEN, DARK, MUTED, GOLD, HIGHLIGHT, TEAL,
-    FONT, MONO, Card, Sidebar, DEMO_DATA,
+    FONT, MONO, Card, Sidebar,
 )
 
 SEGMENT_BG = "#EEF2EC"
 ME_CARD_BG = "#F2F7F2"
 ME_CARD_BORDER = "#8DB8A0"
-
-# ------------------------------------------------------------------
-# بيانات تجريبية (بعدين هتيجي من الداتابيز، مرتبة بالنقاط من الأعلى)
-# كل صف: (الاسم، الستريك، عدد جلسات الأذكار، عدد التسبيح، النقاط)
-# ------------------------------------------------------------------
-DEMO_LEADERBOARD = {
-    "all": [
-        ("Yusuf Al-Mansoor", 21, 42, 1620, 4820),
-        ("Amina Siddiqui", 18, 36, 1310, 4190),
-        ("Tariq Hassan", 14, 28, 1090, 3450),
-        ("Omar Farooq", 11, 22, 940, 2980),
-        ("Zainab Kareem", 9, 18, 810, 2540),
-        ("Bilal Qureshi", 6, 14, 620, 1980),
-    ],
-    "week": [
-        ("Amina Siddiqui", 18, 7, 210, 520),
-        ("Tariq Hassan", 14, 6, 240, 480),
-        ("Yusuf Al-Mansoor", 21, 6, 150, 430),
-        ("Zainab Kareem", 9, 5, 120, 360),
-        ("Omar Farooq", 11, 4, 90, 300),
-        ("Bilal Qureshi", 6, 3, 60, 210),
-    ],
-}
-
 
 class SegmentedToggle(tk.Frame):
     """زرارين جنب بعض (All time / This week) والمختار بيبقى أبيض."""
@@ -107,7 +81,6 @@ class PodiumCard(Card):
 class LeaderboardTable(Card):
     """الجدول: عنوان الأعمدة + صف لكل عضو."""
 
-    # (العنوان، الـ weight، المحاذاة)
     COLUMNS = [
         ("Rank", 0, "w"),
         ("Member", 3, "w"),
@@ -121,13 +94,11 @@ class LeaderboardTable(Card):
         for col, (_title, weight, _a) in enumerate(self.COLUMNS):
             self.columnconfigure(col, weight=weight, minsize=70 if col == 0 else 0)
 
-        # صف العناوين
         header_bg = "#F6F8F4"
         for col, (title, _w, anchor) in enumerate(self.COLUMNS):
             tk.Label(self, text=title, bg=header_bg, fg=DARK, font=(FONT, 8), anchor=anchor,
                      padx=18 if col in (0, 4) else 0).grid(row=0, column=col, sticky="ew", ipady=9)
 
-        # صف لكل عضو (كل صف بياخد رقمين: المحتوى + الخط الفاصل)
         for i, (name, streak, adhkar, tasbih, points) in enumerate(rows, start=1):
             grid_row = i * 2 - 1
             is_me = name == me
@@ -162,8 +133,8 @@ class LeaderboardTable(Card):
 class LeaderboardView(tk.Frame):
     def __init__(self, master, data=None, leaderboard=None, on_navigate=None, **kwargs):
         super().__init__(master, bg=BG, **kwargs)
-        self.data = data or DEMO_DATA
-        self.leaderboard = leaderboard or DEMO_LEADERBOARD
+        self.data = data
+        self.leaderboard = leaderboard or {"all": [], "week": []}
         self.on_navigate = on_navigate
         self.period = "all"
         self.body = None
@@ -225,12 +196,9 @@ class LeaderboardView(tk.Frame):
             row=1, column=0, columnspan=3, sticky="ew", pady=(20, 0))
 
 
-# ------------------------------------------------------------------
-# تشغيل الملف لوحده للتجربة: py leaderboard_view.py
-# ------------------------------------------------------------------
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("DailyZikr")
+    root.title("Awrad | \u0623\u0648\u0631\u0627\u062f")
     root.geometry("990x700")
     LeaderboardView(root, on_navigate=print).pack(fill="both", expand=True)
     root.mainloop()
