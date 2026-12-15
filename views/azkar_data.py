@@ -18,8 +18,6 @@
 مهم: راجعوا النصوص قبل التسليم النهائي على نسخة مطبوعة من الكتاب.
 """
 
-SOURCE_NAME = "Hisn al-Muslim (Sa'id bin Ali Al-Qahtani) - Chapter 27"
-SESSION_REWARD = 120   # نقاط إنهاء جلسة كاملة
 
 ALL_ADHKAR = [
     {
@@ -268,7 +266,6 @@ def get_set(period):
     return [dict(a, text=a[period]) for a in source]
 
 
-# تسبيح حر (بونص) - مش جزء من أذكار الصباح والمساء
 TASBIH = [
     {"key": "subhanallah", "label": "SubhanAllah", "text": "سُبْحَانَ اللَّهِ"},
     {"key": "alhamdulillah", "label": "Alhamdulillah", "text": "الْحَمْدُ لِلَّهِ"},

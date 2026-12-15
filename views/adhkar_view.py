@@ -1,17 +1,16 @@
 import os
 import sys
 
-# يخلّي الملفات اللي جنب بعض تشوف بعض سواء شغّلت الملف لوحده أو من main.py
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import tkinter as tk
 from tkinter import ttk
 from datetime import datetime
+from utils.arabic_text import display_arabic
 
-import azkar_data
 from home_view import (
     BG, CARD, BORDER, GREEN, GREEN_LIGHT, DARK, MUTED, GOLD, GOLD_BG, HIGHLIGHT,
-    TRACK, FONT, MONO, ARABIC, Card, Sidebar, ProgressBar, DEMO_DATA,
+    TRACK, FONT, MONO, ARABIC, Card, Sidebar, ProgressBar,
 )
 from leaderboard_view import SegmentedToggle
 
@@ -46,9 +45,6 @@ def arabic_size(text):
     return 15
 
 
-# ==================================================================
-# المنطق (من غير أي Tkinter): بنفصله عشان نقدر نختبره ونربطه بالداتابيز بعدين
-# ==================================================================
 class SessionState:
     """حالة جلسة واحدة (صباح أو مساء): كام مرة اتقال كل ذكر + إحنا فين."""
 
@@ -111,9 +107,6 @@ class SessionState:
         return False
 
 
-# ==================================================================
-# Widgets صغيرة
-# ==================================================================
 class LiveProgressBar(ProgressBar):
     """نفس ProgressBar بس نقدر نغيّر قيمته."""
 
@@ -224,7 +217,7 @@ class ItemRow(tk.Frame):
 
         right = tk.Frame(self, bg=CARD)
         right.pack(side="right", padx=(4, 10), pady=6)
-        self.arabic_label = tk.Label(right, text=short_label(item["text"]), bg=CARD, fg=DARK,
+        self.arabic_label = tk.Label(right, text=display_arabic(short_label(item["text"])), bg=CARD, fg=DARK,
                                      font=(ARABIC, 13))
         self.arabic_label.pack(anchor="e")
         self.title_label = tk.Label(right, text=item["title"], bg=CARD, fg=MUTED, font=(FONT, 7))
@@ -248,17 +241,17 @@ class ItemRow(tk.Frame):
         self.count_label.config(text=mark, fg=GREEN if done else MUTED)
 
 
-# ==================================================================
-# لوحة جلسة الأذكار (صباح / مساء)
-# ==================================================================
 class SessionPanel(tk.Frame):
-    def __init__(self, master, period, progress, on_complete=None):
+    def __init__(self, master, period, progress, items, session_reward,
+                 on_complete=None, on_count=None):
         super().__init__(master, bg=BG)
         self.period = period
         self.progress = progress
         self.on_complete = on_complete
+        self.on_count = on_count
+        self.session_reward = session_reward
 
-        items = azkar_data.get_set(period)
+        self.items = items
         counts = progress.get(period)
         if counts is None or len(counts) != len(items):
             counts = [0] * len(items)
@@ -272,13 +265,10 @@ class SessionPanel(tk.Frame):
         self.bind("<Left>", lambda e: self._step(-1))
         self.focus_set()
 
-    # ---------- البناء
     def _build(self):
-        # uniform = الأعمدة تتقسم 3:2 بالظبط مهما كان حجم المحتوى
         self.columnconfigure(0, weight=3, uniform="cols")
         self.columnconfigure(1, weight=2, uniform="cols", minsize=270)
 
-        # شريط التقدم
         bar = Card(self)
         bar.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 16))
         inner = tk.Frame(bar, bg=CARD)
@@ -290,12 +280,10 @@ class SessionPanel(tk.Frame):
         self.bar = LiveProgressBar(inner, 0, max(1, self.state.total_items))
         self.bar.pack(side="left", fill="x", expand=True, padx=14)
 
-        # الكارت الكبير
         self.card = Card(self)
         self.card.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
         self._build_item_card()
 
-        # قايمة الباقي
         side = Card(self)
         side.grid(row=1, column=1, sticky="nsew")
         tk.Label(side, text="Remaining in set", bg=CARD, fg=DARK,
@@ -318,7 +306,6 @@ class SessionPanel(tk.Frame):
         self.title_label = tk.Label(self.card, bg=CARD, fg=MUTED, font=(FONT, 9))
         self.title_label.pack(pady=(12, 0))
 
-        # منطقة النص العربي: ارتفاع أدنى 270، وبتكبر لوحدها لو الذكر طويل (مفيش قص)
         self.text_area = tk.Frame(self.card, bg=CARD)
         self.text_area.pack(fill="x", padx=22)
         self.text_area.rowconfigure(0, minsize=270, weight=1)
@@ -340,11 +327,12 @@ class SessionPanel(tk.Frame):
         self.tap_button = TapButton(bottom, self._tap)
         self.tap_button.pack(side="left", fill="x", expand=True)
 
-    # ---------- التفاعل
     def _tap(self):
         if self.state.is_complete:
             return
         finished = self.state.tap()
+        if callable(self.on_count):
+            self.on_count(self.period, self.state.index, self.state.counts[self.state.index])
         self.refresh()
         if finished:
             if self.state.is_complete:
@@ -374,9 +362,8 @@ class SessionPanel(tk.Frame):
         if not self.progress.get(key):
             self.progress[key] = True
             if callable(self.on_complete):
-                self.on_complete(self.period, azkar_data.SESSION_REWARD)
+                self.on_complete(self.period, self.session_reward)
 
-    # ---------- التحديث
     def refresh(self):
         s = self.state
         item = s.current
@@ -385,14 +372,14 @@ class SessionPanel(tk.Frame):
         self.progress_text.config(text=f"{s.done_items} / {s.total_items}")
         self.bar.set(s.done_items, s.total_items)
         if done:
-            self.reward_label.config(text=f"✓ Completed · +{azkar_data.SESSION_REWARD} pts earned", fg=GREEN)
+            self.reward_label.config(text=f"✓ Completed · +{self.session_reward} pts earned", fg=GREEN)
         else:
-            self.reward_label.config(text=f"+{azkar_data.SESSION_REWARD} pts on completion", fg=GOLD)
+            self.reward_label.config(text=f"+{self.session_reward} pts on completion", fg=GOLD)
 
         self.index_label.config(text=f"Invocation {s.index + 1} of {s.total_items}")
         self.badge.config(text=f"{item['count']}×")
         self.title_label.config(text=item["title"])
-        self.text_label.config(text=item["text"], font=(ARABIC, arabic_size(item["text"]), "bold"))
+        self.text_label.config(text=display_arabic(item["text"]), font=(ARABIC, arabic_size(item["text"]), "bold"))
         self.source_label.config(text=item["source"])
 
         count, required = s.counts[s.index], s.required()
@@ -408,19 +395,19 @@ class SessionPanel(tk.Frame):
         self.list.scroll_to_fraction((s.index - 2) / max(1, s.total_items))
 
 
-# ==================================================================
-# لوحة التسبيح الحر (بونص)
-# ==================================================================
 class TasbihPanel(tk.Frame):
     TARGETS = [("0", "∞"), ("33", "33"), ("99", "99"), ("100", "100")]
     SIZE = 170
 
-    def __init__(self, master, progress, on_tap=None):
+    def __init__(self, master, progress, items, on_tap=None):
         super().__init__(master, bg=BG)
         self.progress = progress
         self.on_tap = on_tap
-        self.today = progress.setdefault("tasbih", {d["key"]: 0 for d in azkar_data.TASBIH})
-        self.selected = azkar_data.TASBIH[0]
+        self.items = items
+        self.today = progress.setdefault("tasbih", {d["key"]: 0 for d in items})
+        for item in items:
+            self.today.setdefault(item["key"], 0)
+        self.selected = items[0]
         self.session_count = 0
         self.target = 0
         self.rows = {}
@@ -428,7 +415,6 @@ class TasbihPanel(tk.Frame):
         self.refresh()
 
     def _build(self):
-        # uniform = الأعمدة تتقسم 3:2 بالظبط مهما كان حجم المحتوى
         self.columnconfigure(0, weight=3, uniform="cols")
         self.columnconfigure(1, weight=2, uniform="cols", minsize=270)
 
@@ -441,7 +427,6 @@ class TasbihPanel(tk.Frame):
         tk.Label(inner, text=f"+{TASBIH_POINTS_EACH} pt per recitation", bg=CARD, fg=GOLD,
                  font=(MONO, 9, "bold")).pack(side="right")
 
-        # الكارت الكبير
         card = Card(self)
         card.grid(row=1, column=0, sticky="nsew", padx=(0, 16))
 
@@ -475,12 +460,11 @@ class TasbihPanel(tk.Frame):
         reset.pack(side="right")
         reset.bind("<Button-1>", lambda e: self._reset())
 
-        # قايمة الأذكار
         side = Card(self)
         side.grid(row=1, column=1, sticky="nsew")
         tk.Label(side, text="Choose a dhikr", bg=CARD, fg=DARK,
                  font=(FONT, 10)).pack(anchor="w", padx=16, pady=(14, 8))
-        for d in azkar_data.TASBIH:
+        for d in self.items:
             self._make_row(side, d)
         tk.Frame(side, bg=CARD, height=8).pack()
 
@@ -491,7 +475,7 @@ class TasbihPanel(tk.Frame):
         count.pack(side="left", padx=(10, 4), pady=8)
         right = tk.Frame(row, bg=CARD)
         right.pack(side="right", padx=(4, 10), pady=5)
-        ar = tk.Label(right, text=d["text"], bg=CARD, fg=DARK, font=(ARABIC, 14))
+        ar = tk.Label(right, text=display_arabic(d["text"]), bg=CARD, fg=DARK, font=(ARABIC, 14))
         ar.pack(anchor="e")
         en = tk.Label(right, text=d["label"], bg=CARD, fg=MUTED, font=(FONT, 7))
         en.pack(anchor="e")
@@ -500,7 +484,6 @@ class TasbihPanel(tk.Frame):
             w.bind("<Button-1>", lambda e, dd=d: self._choose(dd))
         self.rows[d["key"]] = (row, count, widgets)
 
-    # ---------- التفاعل
     def _choose(self, d):
         self.selected = d
         self.session_count = 0
@@ -521,11 +504,10 @@ class TasbihPanel(tk.Frame):
             self.on_tap(self.selected["key"], TASBIH_POINTS_EACH)
         self.refresh()
 
-    # ---------- الرسم
     def refresh(self):
         total = sum(self.today.values())
         self.total_label.config(text=f"Today's tasbih: {total}  ·  +{total * TASBIH_POINTS_EACH} pts")
-        self.dhikr_label.config(text=self.selected["text"])
+        self.dhikr_label.config(text=display_arabic(self.selected["text"]))
         self.dhikr_sub.config(text=self.selected["label"])
         self.session_label.config(text=f"This round: {self.session_count}")
         self._draw_circle()
@@ -557,9 +539,6 @@ class TasbihPanel(tk.Frame):
         c.create_text(s / 2, s / 2 + 30, text=hint, fill="#BDE9CD", font=(FONT, 9))
 
 
-# ==================================================================
-# الشاشة الرئيسية
-# ==================================================================
 class AdhkarView(tk.Frame):
     """
     data                 : بيانات المستخدم (للشريط الجانبي)
@@ -572,8 +551,12 @@ class AdhkarView(tk.Frame):
 
     def __init__(self, master, data=None, period=None, progress=None, on_navigate=None,
                  on_session_complete=None, on_tasbih=None, **kwargs):
+        self.sessions = kwargs.pop("sessions")
+        self.tasbeeh_items = kwargs.pop("tasbeeh_items")
+        self.session_reward = kwargs.pop("session_reward")
+        self.on_count = kwargs.pop("on_count", None)
         super().__init__(master, bg=BG, **kwargs)
-        self.data = data or DEMO_DATA
+        self.data = data
         self.progress = progress if progress is not None else {}
         self.on_navigate = on_navigate
         self.on_session_complete = on_session_complete
@@ -605,8 +588,6 @@ class AdhkarView(tk.Frame):
                  font=(FONT, 19, "bold")).pack(anchor="w")
         tk.Label(titles, text="Tap the counter as you recite each invocation in Arabic",
                  bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w")
-        tk.Label(titles, text=f"Source: {azkar_data.SOURCE_NAME}", bg=BG, fg=MUTED,
-                 font=(FONT, 8)).pack(anchor="w")
 
         SegmentedToggle(
             header,
@@ -621,19 +602,19 @@ class AdhkarView(tk.Frame):
         if self.body:
             self.body.destroy()
         if tab == "tasbih":
-            self.body = TasbihPanel(self.content, self.progress, on_tap=self.on_tasbih)
+            self.body = TasbihPanel(self.content, self.progress, self.tasbeeh_items,
+                                    on_tap=self.on_tasbih)
         else:
-            self.body = SessionPanel(self.content, tab, self.progress,
-                                     on_complete=self.on_session_complete)
+            self.body = SessionPanel(
+                self.content, tab, self.progress, self.sessions[tab], self.session_reward,
+                on_complete=self.on_session_complete, on_count=self.on_count,
+            )
         self.body.grid(row=1, column=0, sticky="nsew")
 
 
-# ------------------------------------------------------------------
-# تشغيل الملف لوحده للتجربة: py adhkar_view.py
-# ------------------------------------------------------------------
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("DailyZikr")
+    root.title("Awrad | \u0623\u0648\u0631\u0627\u062f")
     root.geometry("990x790")
     AdhkarView(
         root,
