@@ -198,7 +198,7 @@ class LeaderboardView(tk.Frame):
 
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("Awrad | \u0623\u0648\u0631\u0627\u062f")
+    root.title("Daily Zikr | \u0630\u0643\u0631 \u064a\u0648\u0645\u064a")
     root.geometry("990x700")
     LeaderboardView(root, on_navigate=print).pack(fill="both", expand=True)
     root.mainloop()

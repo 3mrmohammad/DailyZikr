@@ -18,8 +18,8 @@ from repositories.progress_repository import ProgressRepository
 from services.dashboard_service import DashboardService
 from services.leaderboard_service import LeaderboardService
 
-APP_NAME = "Awrad"
-APP_NAME_AR = "\u0623\u0648\u0631\u0627\u062f"
+APP_NAME = "Daily Zikr"
+APP_NAME_AR = "\u0630\u0643\u0631 \u064a\u0648\u0645\u064a"
 
 
 def resource_path(relative_path):
