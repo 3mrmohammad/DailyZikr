@@ -3,8 +3,8 @@ import math
 from pathlib import Path
 from utils.arabic_text import display_arabic
 
-APP_NAME = "Awrad"
-APP_NAME_AR = "\u0623\u0648\u0631\u0627\u062f"
+APP_NAME = "Daily Zikr"
+APP_NAME_AR = "\u0630\u0643\u0631 \u064a\u0648\u0645\u064a"
 
 BG = "#FFFFFF"
 SIDEBAR_BG = "#F4F7F2"
@@ -382,7 +382,7 @@ class HomeView(tk.Frame):
 
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("Awrad | أوراد")
+    root.title("Daily Zikr | ذكر يومي")
     root.geometry("990x790")
     HomeView(root, on_navigate=print).pack(fill="both", expand=True)
     root.mainloop()

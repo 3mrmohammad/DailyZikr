@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tkinter as tk
 from tkinter import ttk
 from datetime import datetime
-from utils.arabic_text import display_arabic
+from utils.arabic_text import display_arabic, wrap_arabic
 
 from home_view import (
     BG, CARD, BORDER, GREEN, GREEN_LIGHT, DARK, MUTED, GOLD, GOLD_BG, HIGHLIGHT,
@@ -310,10 +310,9 @@ class SessionPanel(tk.Frame):
         self.text_area.pack(fill="x", padx=22)
         self.text_area.rowconfigure(0, minsize=270, weight=1)
         self.text_area.columnconfigure(0, weight=1)
-        self.text_label = tk.Label(self.text_area, bg=CARD, fg=DARK, justify="center")
+        self.text_label = tk.Label(self.text_area, bg=CARD, fg=DARK, justify="center", wraplength=0)
         self.text_label.grid(row=0, column=0, pady=6)
-        self.card.bind("<Configure>", lambda e: self.text_label.config(
-            wraplength=max(220, e.width - 90)))
+        self.card.bind("<Configure>", self._wrap_item_text)
 
         self.source_label = tk.Label(self.card, bg=CARD, fg=MUTED, font=(FONT, 8))
         self.source_label.pack(pady=(0, 10))
@@ -340,6 +339,14 @@ class SessionPanel(tk.Frame):
             else:
                 self.after(280, self._advance)
         self.focus_set()
+
+    def _wrap_item_text(self, event=None):
+        if not hasattr(self, "current_item_text"):
+            return
+        width = max(220, (event.width if event else self.card.winfo_width()) - 90)
+        self.text_label.config(text=wrap_arabic(
+            self.current_item_text, self.text_label.cget("font"), width
+        ))
 
     def _advance(self):
         if not self.winfo_exists():
@@ -379,7 +386,9 @@ class SessionPanel(tk.Frame):
         self.index_label.config(text=f"Invocation {s.index + 1} of {s.total_items}")
         self.badge.config(text=f"{item['count']}×")
         self.title_label.config(text=item["title"])
-        self.text_label.config(text=display_arabic(item["text"]), font=(ARABIC, arabic_size(item["text"]), "bold"))
+        self.current_item_text = item["text"]
+        self.text_label.config(font=(ARABIC, arabic_size(item["text"]), "bold"))
+        self._wrap_item_text()
         self.source_label.config(text=item["source"])
 
         count, required = s.counts[s.index], s.required()
@@ -614,7 +623,7 @@ class AdhkarView(tk.Frame):
 
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("Awrad | \u0623\u0648\u0631\u0627\u062f")
+    root.title("Daily Zikr | \u0630\u0643\u0631 \u064a\u0648\u0645\u064a")
     root.geometry("990x790")
     AdhkarView(
         root,
